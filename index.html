@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Spotlight Studio</title>
+<style>
+:root{--ink:#17213b;--muted:#77819b;--line:#e7eaf2;--blue:#4263ff;--purple:#963bff;--panel:#fff;--bg:#f5f6fb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.topbar{height:72px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 28px;position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:12px;font-weight:750;font-size:18px;letter-spacing:-.3px}
+.logo{width:34px;height:34px;border-radius:11px;background:linear-gradient(135deg,#3d6bff,#9b38ff);display:grid;place-items:center;color:white;font-weight:800;box-shadow:0 5px 14px #6d65ff44}
+.topnote{font-size:12px;color:var(--muted)}
+.layout{max-width:1440px;margin:28px auto;padding:0 24px;display:grid;grid-template-columns:320px minmax(0,1fr);gap:22px}
+.sidebar,.workspace{background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:0 8px 30px #26345a0a}
+.sidebar{padding:22px;height:max-content}
+h1{font-size:21px;margin:0 0 7px;letter-spacing:-.5px}
+.sub{font-size:13px;line-height:1.55;color:var(--muted);margin:0 0 22px}
+.section{padding:17px 0;border-top:1px solid var(--line)}
+.section:first-of-type{border-top:0;padding-top:0}
+.label{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700;margin-bottom:11px}
+.step{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:8px;background:#eef0ff;color:#5a58e8;font-size:11px;margin-right:7px}
+.upload{border:1.5px dashed #cbd1e4;border-radius:13px;padding:18px 12px;text-align:center;background:#fafbff;cursor:pointer;transition:.2s}
+.upload:hover,.upload.drag{border-color:var(--blue);background:#f4f6ff}
+.upload .upicon{font-size:25px;color:#6474ed;margin-bottom:7px}
+.upload strong{display:block;font-size:13px}
+.upload small{display:block;color:var(--muted);font-size:11px;margin-top:5px}
+input[type=file]{display:none}
+.btn{border:0;border-radius:11px;padding:11px 14px;font-size:13px;font-weight:700;cursor:pointer;transition:.18s}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.primary{color:#fff;background:linear-gradient(100deg,#4263ff,#923cff);box-shadow:0 6px 14px #665cff33}
+.primary:not(:disabled):hover{transform:translateY(-1px);box-shadow:0 9px 18px #665cff44}
+.secondary{background:#f1f3f9;color:#46516d}
+.secondary:hover{background:#e9ecf5}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.actions .primary{grid-column:1/-1;padding:13px}
+.range-row{display:flex;align-items:center;gap:10px}
+.range-row input{width:100%;accent-color:#655cff}
+.value{font-size:12px;color:#59647f;font-variant-numeric:tabular-nums;min-width:48px;text-align:right}
+.hint{font-size:11px;line-height:1.55;color:var(--muted);margin:10px 0 0}
+.status{font-size:12px;color:#59647f;background:#f7f8fc;border-radius:10px;padding:10px 11px;line-height:1.5}
+.workspace{min-height:690px;padding:20px;display:flex;flex-direction:column}
+.workhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:12px}
+.workhead strong{font-size:14px}
+.workhead span{font-size:12px;color:var(--muted)}
+.canvas-wrap{flex:1;min-height:520px;border:1px solid var(--line);border-radius:14px;background:repeating-conic-gradient(#f7f8fc 0% 25%,#fff 0% 50%) 50%/22px 22px;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;padding:18px}
+#preview{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;box-shadow:0 8px 28px #1d2a4a20;touch-action:none;cursor:crosshair}
+.empty{max-width:340px;text-align:center;color:var(--muted);pointer-events:none}
+.empty .big{font-size:44px;margin-bottom:10px}
+.empty strong{display:block;color:#4b5672;font-size:15px;margin-bottom:6px}
+.empty p{font-size:12px;line-height:1.6;margin:0}
+.footer{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:13px;font-size:11px;color:var(--muted)}
+@media(max-width:850px){.layout{grid-template-columns:1fr;margin:16px auto}.workspace{min-height:520px}.canvas-wrap{min-height:360px}.topnote{display:none}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><div class="logo">S</div><span>Spotlight Studio</span></div>
+  <div class="topnote">Upload · Add multiple spotlight areas · Export PNG</div>
+</header>
+<main class="layout">
+  <aside class="sidebar">
+    <h1>Create a spotlight</h1>
+    <p class="sub">Highlight multiple parts of a screenshot while dimming everything around them.</p>
+
+    <div class="section">
+      <div class="label"><span><i class="step">1</i>Upload image</span></div>
+      <label class="upload" id="dropzone" for="fileInput">
+        <div class="upicon">↥</div><strong>Choose an image or drop it here</strong><small>PNG, JPG or WebP · processed locally</small>
+      </label>
+      <input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" />
+    </div>
+
+
+    <div class="section">
+      <div class="label"><span><i class="step">2</i>Select spotlight area</span></div>
+      <div class="status" id="selectionStatus">Upload an image, then draw multiple rounded spotlight areas.</div>
+      <p class="hint">Click and drag to add each highlight. Use Undo to remove the last one, or Clear all to start over.</p>
+    </div>
+
+    <div class="section">
+      <div class="label"><span><i class="step">3</i>Adjust spotlight</span></div>
+      <div class="label"><span>Background darkness</span><span class="value" id="opacityValue">68%</span></div>
+      <div class="range-row"><input id="opacity" type="range" min="0" max="90" value="68" /></div>
+
+      <div class="label" style="margin-top:14px"><span>Edge feather</span><span class="value" id="featherValue">24 px</span></div>
+      <div class="range-row"><input id="feather" type="range" min="0" max="100" value="24" /></div>
+
+      <div class="label" style="margin-top:14px"><span>Corner radius</span><span class="value" id="radiusValue">18 px</span></div>
+      <div class="range-row"><input id="radius" type="range" min="0" max="80" value="18" /></div>
+
+      <p class="hint">The spotlight keeps the selected area visible, softens the edges, and uses rounded corners instead of a hard box.</p>
+    </div>
+
+    <div class="section">
+      <div class="label">Actions</div>
+      <div class="actions">
+        <button class="btn primary" id="exportBtn" disabled>↓ Export PNG</button>
+        <button class="btn secondary" id="undoBtn" disabled>Undo last</button>
+        <button class="btn secondary" id="clearBtn" disabled>Clear all</button>
+        <button class="btn secondary" id="resetBtn" disabled>Reset image</button>
+      </div>
+      <p class="hint">The exported PNG keeps the original image dimensions.</p>
+    </div>
+  </aside>
+
+  <section class="workspace">
+    <div class="workhead"><strong>Editor Canvas</strong><span id="dimensions">No image loaded</span></div>
+    <div class="canvas-wrap" id="canvasWrap">
+      <div class="empty" id="emptyState"><div class="big">▧</div><strong>Your image will appear here</strong><p>Upload a screenshot to start creating a spotlight effect.</p></div>
+      <canvas id="preview" hidden></canvas>
+    </div>
+    <div class="footer"><span>Tip: A wider selection works well for toolbar and menu highlights.</span><span id="selectionSize"></span></div>
+  </section>
+</main>
+<script>
+const fileInput=document.getElementById('fileInput');
+const dropzone=document.getElementById('dropzone');
+const canvas=document.getElementById('preview');
+const ctx=canvas.getContext('2d');
+const emptyState=document.getElementById('emptyState');
+const opacity=document.getElementById('opacity');
+const opacityValue=document.getElementById('opacityValue');
+const feather=document.getElementById('feather');
+const featherValue=document.getElementById('featherValue');
+const radius=document.getElementById('radius');
+const radiusValue=document.getElementById('radiusValue');
+const selectionStatus=document.getElementById('selectionStatus');
+const dimensions=document.getElementById('dimensions');
+const selectionSize=document.getElementById('selectionSize');
+const exportBtn=document.getElementById('exportBtn');
+const clearBtn=document.getElementById('clearBtn');
+const undoBtn=document.getElementById('undoBtn');
+const resetBtn=document.getElementById('resetBtn');
+let image=null, selections=[], dragging=false, start=null, previewSelection=null, currentName='spotlight';
+
+function loadFile(file){
+  if(!file || !file.type.startsWith('image/')) return;
+  const url=URL.createObjectURL(file);
+  const img=new Image();
+  img.onload=()=>{
+    image=img;
+    currentName=(file.name||'spotlight').replace(/\.[^.]+$/,'');
+    canvas.width=img.naturalWidth;
+    canvas.height=img.naturalHeight;
+    canvas.hidden=false;
+    emptyState.hidden=true;
+    selections=[];
+    previewSelection=null;
+    dimensions.textContent=img.naturalWidth+' × '+img.naturalHeight+' px';
+    selectionStatus.textContent='Image ready. Drag on the image to add your first spotlight area.';
+    selectionSize.textContent='';
+    exportBtn.disabled=true;
+    clearBtn.disabled=true;
+    undoBtn.disabled=true;
+    resetBtn.disabled=false;
+    draw();
+    URL.revokeObjectURL(url);
+  };
+  img.onerror=()=>{URL.revokeObjectURL(url);alert('Could not open this image. Please try a PNG, JPG or WebP file.');};
+  img.src=url;
+}
+
+fileInput.addEventListener('change',e=>loadFile(e.target.files[0]));
+['dragenter','dragover'].forEach(type=>dropzone.addEventListener(type,e=>{e.preventDefault();dropzone.classList.add('drag');}));
+['dragleave','drop'].forEach(type=>dropzone.addEventListener(type,e=>{e.preventDefault();dropzone.classList.remove('drag');}));
+dropzone.addEventListener('drop',e=>loadFile(e.dataTransfer.files[0]));
+
+function clamp(v,min,max){return Math.max(min,Math.min(max,v));}
+function normalizedRect(a,b){return {x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),w:Math.abs(b.x-a.x),h:Math.abs(b.y-a.y)};}
+function pointFromEvent(e){
+  const r=canvas.getBoundingClientRect();
+  return {
+    x: clamp((e.clientX-r.left)*(canvas.width/r.width),0,canvas.width),
+    y: clamp((e.clientY-r.top)*(canvas.height/r.height),0,canvas.height)
+  };
+}
+function getCornerRadius(rect){
+  return Math.min(Number(radius.value), rect.w/2, rect.h/2);
+}
+function roundedRectPath(targetCtx, rect, r){
+  const x=rect.x, y=rect.y, w=rect.w, h=rect.h;
+  const rr=Math.max(0,Math.min(r,w/2,h/2));
+  targetCtx.beginPath();
+  targetCtx.moveTo(x+rr,y);
+  targetCtx.lineTo(x+w-rr,y);
+  targetCtx.quadraticCurveTo(x+w,y,x+w,y+rr);
+  targetCtx.lineTo(x+w,y+h-rr);
+  targetCtx.quadraticCurveTo(x+w,y+h,x+w-rr,y+h);
+  targetCtx.lineTo(x+rr,y+h);
+  targetCtx.quadraticCurveTo(x,y+h,x,y+h-rr);
+  targetCtx.lineTo(x,y+rr);
+  targetCtx.quadraticCurveTo(x,y,x+rr,y);
+  targetCtx.closePath();
+}
+
+function renderSpotlight(targetCtx, rects, sourceImage, outW=sourceImage.naturalWidth, outH=sourceImage.naturalHeight){
+  const w=outW;
+  const h=outH;
+  targetCtx.clearRect(0,0,w,h);
+  targetCtx.drawImage(sourceImage,0,0,w,h);
+  if(!rects || rects.length===0) return;
+
+  const featherPx=Number(feather.value);
+  const bgOpacity=Number(opacity.value)/100;
+  const overlay=document.createElement('canvas');
+  overlay.width=w;
+  overlay.height=h;
+  const octx=overlay.getContext('2d');
+
+  octx.fillStyle=`rgba(0,0,0,${bgOpacity})`;
+  octx.fillRect(0,0,w,h);
+
+  // Cut every selected region out of the same dimming layer.
+  rects.forEach(rect=>{
+    const rr=getCornerRadius(rect);
+    octx.save();
+    octx.globalCompositeOperation='destination-out';
+    octx.fillStyle='#000';
+    octx.shadowColor='rgba(0,0,0,1)';
+    octx.shadowBlur=featherPx;
+    roundedRectPath(octx, rect, rr);
+    octx.fill();
+    octx.restore();
+  });
+
+  targetCtx.drawImage(overlay,0,0);
+
+  if(featherPx>0){
+    rects.forEach(rect=>{
+      targetCtx.save();
+      targetCtx.strokeStyle='rgba(255,255,255,0.22)';
+      targetCtx.lineWidth=Math.max(2, featherPx/7);
+      targetCtx.shadowColor='rgba(255,255,255,0.75)';
+      targetCtx.shadowBlur=featherPx*1.25;
+      roundedRectPath(targetCtx, rect, getCornerRadius(rect));
+      targetCtx.stroke();
+      targetCtx.restore();
+    });
+  }
+}
+
+function draw(){
+  if(!image) return;
+  renderSpotlight(ctx, previewSelection ? [...selections, previewSelection] : selections, image);
+}
+
+canvas.addEventListener('pointerdown',e=>{
+  if(!image) return;
+  canvas.setPointerCapture(e.pointerId);
+  dragging=true;
+  start=pointFromEvent(e);
+  previewSelection={x:start.x,y:start.y,w:0,h:0};
+  draw();
+});
+
+canvas.addEventListener('pointermove',e=>{
+  if(!dragging || !start) return;
+  previewSelection=normalizedRect(start, pointFromEvent(e));
+  draw();
+});
+
+function finishSelection(e){
+  if(!dragging) return;
+  dragging=false;
+  const end=pointFromEvent(e);
+  const rect=normalizedRect(start,end);
+  start=null;
+  previewSelection=null;
+  if(rect.w>4 && rect.h>4){
+    selections.push(rect);
+    selectionStatus.textContent=selections.length+' spotlight area'+(selections.length===1?'':'s')+' selected. Keep dragging to add more.';
+    selectionSize.textContent=selections.length+' area'+(selections.length===1?'':'s')+' · latest '+Math.round(rect.w)+' × '+Math.round(rect.h)+' px';
+    exportBtn.disabled=false;
+    clearBtn.disabled=false;
+    undoBtn.disabled=false;
+  }else{
+    selectionStatus.textContent='Selection too small. Drag to draw a larger area.';
+  }
+  draw();
+}
+
+canvas.addEventListener('pointerup',finishSelection);
+canvas.addEventListener('pointercancel',finishSelection);
+
+opacity.addEventListener('input',()=>{opacityValue.textContent=opacity.value+'%';draw();});
+feather.addEventListener('input',()=>{featherValue.textContent=feather.value+' px';draw();});
+radius.addEventListener('input',()=>{radiusValue.textContent=radius.value+' px';draw();});
+
+undoBtn.addEventListener('click',()=>{
+  if(!selections.length) return;
+  selections.pop();
+  const count=selections.length;
+  selectionStatus.textContent=count ? count+' spotlight area'+(count===1?'':'s')+' remaining. Keep drawing to add more.' : 'Last spotlight removed. Drag on the image to add an area.';
+  selectionSize.textContent=count ? count+' area'+(count===1?'':'s')+' selected' : '';
+  exportBtn.disabled=count===0;
+  clearBtn.disabled=count===0;
+  undoBtn.disabled=count===0;
+  draw();
+});
+
+clearBtn.addEventListener('click',()=>{
+  selections=[];
+  previewSelection=null;
+  selectionStatus.textContent='All spotlight areas cleared. Drag on the image to add new areas.';
+  selectionSize.textContent='';
+  exportBtn.disabled=true;
+  clearBtn.disabled=true;
+  undoBtn.disabled=true;
+  draw();
+});
+
+resetBtn.addEventListener('click',()=>{
+  if(!image) return;
+  selections=[];
+  previewSelection=null;
+  opacity.value=68;
+  opacityValue.textContent='68%';
+  feather.value=24;
+  featherValue.textContent='24 px';
+  radius.value=18;
+  radiusValue.textContent='18 px';
+  selectionStatus.textContent='Image reset. Drag on the image to add spotlight areas.';
+  selectionSize.textContent='';
+  exportBtn.disabled=true;
+  clearBtn.disabled=true;
+  undoBtn.disabled=true;
+  draw();
+});
+
+exportBtn.addEventListener('click',()=>{
+  if(!image || !selections.length) return;
+  const out=document.createElement('canvas');
+  out.width=image.naturalWidth;
+  out.height=image.naturalHeight;
+  const c=out.getContext('2d');
+  renderSpotlight(c, selections, image);
+  out.toBlob(blob=>{
+    if(!blob) return;
+    const a=document.createElement('a');
+    const url=URL.createObjectURL(blob);
+    a.href=url;
+    a.download=currentName+'-spotlight.png';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  },'image/png');
+});
+</script>
+</body>
+</html>
